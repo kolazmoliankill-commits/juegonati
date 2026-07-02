@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sweet Game para una Niña Hermosa 🍫🍓</title>
+    <style>
+        /* Estilos Generales */
+        body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #fbc5d8, #fad0c4);
+            font-family: 'Arial Rounded MT Bold', 'Segoe UI', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            color: #4a2c2a;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 10px;
+            padding: 10px;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            color: #6a382c;
+            margin: 0 0 5px 0;
+            text-shadow: 2px 2px 4px rgba(255,255,255,0.5);
+        }
+
+        header p {
+            font-size: 1rem;
+            margin: 0;
+            color: #8c4f42;
+            font-weight: bold;
+        }
+
+        /* Marcador y Mensajes */
+        .status-container {
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            background: rgba(255, 255, 255, 0.6);
+            padding: 8px 20px;
+            border-radius: 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        }
+
+        /* Tablero de Juego 3D */
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(3, 100px);
+            grid-gap: 15px;
+            perspective: 800px; /* Profundidad 3D */
+            margin-bottom: 20px;
+        }
+
+        /* Estructura de la Carta */
+        .card {
+            width: 100px;
+            height: 100px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+        }
+
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        /* Caras de las Cartas */
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+        }
+
+        /* Cara Oculta (Atrás) */
+        .card-back {
+            background: linear-gradient(135deg, #7a431d, #4a2c2a);
+            border: 3px solid #fff;
+            font-size: 2rem;
+        }
+
+        /* Cara Descubierta (Frente) */
+        .card-front {
+            background: #fff;
+            transform: rotateY(180deg);
+            font-size: 2.5rem;
+            border: 3px solid #ffb3c6;
+        }
+
+        /* Pantalla de Victoria */
+        .win-screen {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(74, 44, 42, 0.9);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            color: white;
+            text-align: center;
+            padding: 20px;
+            box-sizing: border-box;
+            backdrop-filter: blur(5px);
+        }
+
+        .win-screen h2 {
+            font-size: 2.5rem;
+            color: #ff85a1;
+            margin-bottom: 10px;
+            animation: pop 0.5s ease;
+        }
+
+        .win-screen p {
+            font-size: 1.2rem;
+            max-width: 400px;
+            line-height: 1.6;
+            margin-bottom: 25px;
+        }
+
+        /* Botón Sorpresa */
+        .btn-audio {
+            background: linear-gradient(135deg, #ff5c8a, #ff85a1);
+            color: white;
+            border: none;
+            padding: 15px 35px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(255, 92, 138, 0.4);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-audio:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 25px rgba(255, 92, 138, 0.6);
+        }
+
+        .playing {
+            animation: pulse 1s infinite;
+        }
+
+        /* Animaciones */
+        @keyframes pop {
+            0% { transform: scale(0.5); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 150;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Audio Oculto -->
+    <audio id="sweetAudio" src="audio1.mp3" preload="auto"></audio>
+    <canvas id="confettiCanvas"></canvas>
+
+    <header>
+        <h1>Sweet Match Game 🍫🍓</h1>
+        <p>Un juego dulce para mi Natilla de Chocolate & Nutella con Fresas</p>
+    </header>
+
+    <div class="status-container">
+        <span>Parejas encontradas: <span id="matches">0</span> / 6</span>
+    </div>
+
+    <!-- Tablero donde se generan las cartas -->
+    <div class="game-board" id="board"></div>
+
+    <!-- Pantalla de ganar (Pop-up final) -->
+    <div class="win-screen" id="winScreen">
+        <h2>¡Eres la ganadora! 👑✨</h2>
+        <p>Completaste el juego a la perfección, mi niña hermosa. Como premio, tienes una sorpresa musical esperándote aquí abajo:</p>
+        
+        <button class="btn-audio" id="audioBtn" onclick="togglePlay()">
+            <span>🎵</span> <span id="btnText">Escuchar tu sorpresa</span>
+        </button>
+    </div>
+
+    <script>
+        // Los dulces basados en sus apodos (Duplicados para hacer parejas = 12 cartas en total)
+        const items = ['🍫', '🍓', '🍮', '🍫', '🍓', '🍮', '🍩', '🧁', '🍪', '🍩', '🧁', '🍪'];
+        let flippedCards = [];
+        let matchedCount = 0;
+        let canFlip = true;
+
+        const board = document.getElementById('board');
+        const matchesDisplay = document.getElementById('matches');
+        const winScreen = document.getElementById('winScreen');
+        const audio = document.getElementById('sweetAudio');
+        const audioBtn = document.getElementById('audioBtn');
+        const btnText = document.getElementById('btnText');
+
+        // Mezclar las cartas de forma aleatoria
+        function shuffle(array) {
+            return array.sort(() => Math.random() - 0.5);
+        }
+
+        // Crear el tablero de juego
+        function createBoard() {
+            const shuffledItems = shuffle(items);
+            shuffledItems.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.classList.add('card');
+                card.dataset.value = item;
+                card.dataset.index = index;
+
+                card.innerHTML = `
+                    <div class="card-face card-back">💝</div>
+                    <div class="card-face card-front">${item}</div>
+                `;
+
+                card.addEventListener('click', flipCard);
+                board.appendChild(card);
+            });
+        }
+
+        // Voltear la carta con efecto 3D
+        function flipCard() {
+            if (!canFlip || this.classList.contains('flipped') || flippedCards.includes(this)) return;
+
+            this.classList.add('flipped');
+            flippedCards.push(this);
+
+            if (flippedCards.length === 2) {
+                checkMatch();
+            }
+        }
+
+        // Comprobar si son pareja
+        function checkMatch() {
+            canFlip = false;
+            const [card1, card2] = flippedCards;
+
+            if (card1.dataset.value === card2.dataset.value) {
+                // ¡Es una pareja!
+                matchedCount++;
+                matchesDisplay.innerText = matchedCount;
+                flippedCards = [];
+                canFlip = true;
+
+                // Si encuentra todas las parejas
+                if (matchedCount === 6) {
+                    setTimeout(() => {
+                        winScreen.style.display = 'flex';
+                        startConfetti();
+                    }, 800);
+                }
+            } else {
+                // No son pareja, se vuelven a voltear
+                setTimeout(() => {
+                    card1.classList.remove('flipped');
+                    card2.classList.remove('flipped');
+                    flippedCards = [];
+                    canFlip = true;
+                }, 1000);
+            }
+        }
+
+        // Reproductor de música
+        function togglePlay() {
+            if (audio.paused) {
+                audio.play().then(() => {
+                    audioBtn.classList.add('playing');
+                    btnText.innerText = "Pausar melodía";
+                }).catch(err => {
+                    alert("¡Ganaste! Sube 'audio1.mp3' en la misma carpeta para escuchar la música.");
+                });
+            } else {
+                audio.pause();
+                audioBtn.classList.remove('playing');
+                btnText.innerText = "Escuchar tu sorpresa";
+            }
+        }
+
+        // --- SISTEMA DE CONFETI ---
+        const canvas = document.getElementById('confettiCanvas');
+        const ctx = canvas.getContext('2d');
+        let confettiPieces = [];
+
+        function startConfetti() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            for (let i = 0; i < 120; i++) {
+                confettiPieces.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    size: Math.random() * 8 + 5,
+                    color: `hsl(${Math.random() * 360}, 100%, 70%)`,
+                    speed: Math.random() * 4 + 2,
+                    angle: Math.random() * 360
+                });
+            }
+            animateConfetti();
+        }
+
+        function animateConfetti() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            confettiPieces.forEach(p => {
+                p.y += p.speed;
+                p.angle += 1;
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.angle * Math.PI / 180);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size);
+                ctx.restore();
+
+                if (p.y > canvas.height) p.y = -10;
+            });
+            requestAnimationFrame(animateConfetti);
+        }
+
+        // Iniciar juego al cargar
+        createBoard();
+    </script>
+</body>
+</html>
