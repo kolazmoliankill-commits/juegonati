@@ -22,7 +22,7 @@
 
         header {
             text-align: center;
-            margin-bottom: 10px;
+            margin-bottom: 5px;
             padding: 10px;
         }
 
@@ -50,19 +50,26 @@
             box-shadow: 0 4px 10px rgba(0,0,0,0.05);
         }
 
-        /* Tablero de Juego 3D */
+        /* Tablero de Juego 3D (Grande: 4x4) */
         .game-board {
             display: grid;
-            grid-template-columns: repeat(3, 100px);
-            grid-gap: 15px;
-            perspective: 800px; /* Profundidad 3D */
+            grid-template-columns: repeat(4, 75px); /* Cuatro columnas */
+            grid-gap: 12px;
+            perspective: 1000px; /* Profundidad 3D */
             margin-bottom: 20px;
+        }
+
+        /* Ajuste para pantallas un poco más grandes */
+        @media (min-width: 400px) {
+            .game-board {
+                grid-template-columns: repeat(4, 85px);
+                grid-gap: 15px;
+            }
         }
 
         /* Estructura de la Carta */
         .card {
-            width: 100px;
-            height: 100px;
+            aspect-ratio: 1 / 1; /* Cuadradas perfectas */
             position: relative;
             transform-style: preserve-3d;
             transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
@@ -90,14 +97,14 @@
         .card-back {
             background: linear-gradient(135deg, #7a431d, #4a2c2a);
             border: 3px solid #fff;
-            font-size: 2rem;
+            font-size: 1.8rem;
         }
 
         /* Cara Descubierta (Frente) */
         .card-front {
             background: #fff;
             transform: rotateY(180deg);
-            font-size: 2.5rem;
+            font-size: 2.2rem;
             border: 3px solid #ffb3c6;
         }
 
@@ -109,7 +116,7 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(74, 44, 42, 0.9);
+            background: rgba(74, 44, 42, 0.95);
             z-index: 100;
             justify-content: center;
             align-items: center;
@@ -135,30 +142,10 @@
             margin-bottom: 25px;
         }
 
-        /* Botón Sorpresa */
-        .btn-audio {
-            background: linear-gradient(135deg, #ff5c8a, #ff85a1);
-            color: white;
-            border: none;
-            padding: 15px 35px;
-            font-size: 1.2rem;
-            font-weight: bold;
-            border-radius: 50px;
-            cursor: pointer;
-            box-shadow: 0 5px 15px rgba(255, 92, 138, 0.4);
-            transition: all 0.3s ease;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .btn-audio:hover {
-            transform: scale(1.05);
-            box-shadow: 0 8px 25px rgba(255, 92, 138, 0.6);
-        }
-
-        .playing {
-            animation: pulse 1s infinite;
+        .hearts-decor {
+            font-size: 3rem;
+            margin-top: 15px;
+            animation: pulse 1.2s infinite;
         }
 
         /* Animaciones */
@@ -169,7 +156,7 @@
 
         @keyframes pulse {
             0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.05); }
+            50% { transform: scale(1.1); }
         }
 
         canvas {
@@ -185,8 +172,6 @@
 </head>
 <body>
 
-    <!-- Audio Oculto -->
-    <audio id="sweetAudio" src="audio1.mp3" preload="auto"></audio>
     <canvas id="confettiCanvas"></canvas>
 
     <header>
@@ -195,25 +180,30 @@
     </header>
 
     <div class="status-container">
-        <span>Parejas encontradas: <span id="matches">0</span> / 6</span>
+        <span>Parejas encontradas: <span id="matches">0</span> / 8</span>
     </div>
 
-    <!-- Tablero donde se generan las cartas -->
     <div class="game-board" id="board"></div>
 
-    <!-- Pantalla de ganar (Pop-up final) -->
     <div class="win-screen" id="winScreen">
         <h2>¡Eres la ganadora! 👑✨</h2>
-        <p>Completaste el juego a la perfección, mi niña hermosa. Como premio, tienes una sorpresa musical esperándote aquí abajo:</p>
-        
-        <button class="btn-audio" id="audioBtn" onclick="togglePlay()">
-            <span>🎵</span> <span id="btnText">Escuchar tu sorpresa</span>
-        </button>
+        <p>Completaste todo el tablero a la perfección, mi niña hermosa. ¡Espero que pases un cumpleaños increíble, dulce y lleno de momentos mágicos!</p>
+        <div class="hearts-decor">💖🎂🍰🍓✨</div>
     </div>
 
     <script>
-        // Los dulces basados en sus apodos (Duplicados para hacer parejas = 12 cartas en total)
-        const items = ['🍫', '🍓', '🍮', '🍫', '🍓', '🍮', '🍩', '🧁', '🍪', '🍩', '🧁', '🍪'];
+        // 8 dulces diferentes repetidos 2 veces cada uno = 16 cartas totales (Tablero 4x4)
+        const items = [
+            '🍫', '🍫', // Chocolate / Nutella
+            '🍓', '🍓', // Fresas
+            '🍮', '🍮', // Natilla / Flan
+            '🍩', '🍩', // Donas
+            '🧁', '🧁', // Cupcakes
+            '🍪', '🍪', // Galletas
+            '🍰', '🍰', // Pastel de fresa
+            '🍨', '🍨'  // Helado dulce
+        ];
+        
         let flippedCards = [];
         let matchedCount = 0;
         let canFlip = true;
@@ -221,9 +211,6 @@
         const board = document.getElementById('board');
         const matchesDisplay = document.getElementById('matches');
         const winScreen = document.getElementById('winScreen');
-        const audio = document.getElementById('sweetAudio');
-        const audioBtn = document.getElementById('audioBtn');
-        const btnText = document.getElementById('btnText');
 
         // Mezclar las cartas de forma aleatoria
         function shuffle(array) {
@@ -273,8 +260,8 @@
                 flippedCards = [];
                 canFlip = true;
 
-                // Si encuentra todas las parejas
-                if (matchedCount === 6) {
+                // Si encuentra las 8 parejas (Completado)
+                if (matchedCount === 8) {
                     setTimeout(() => {
                         winScreen.style.display = 'flex';
                         startConfetti();
@@ -291,22 +278,6 @@
             }
         }
 
-        // Reproductor de música
-        function togglePlay() {
-            if (audio.paused) {
-                audio.play().then(() => {
-                    audioBtn.classList.add('playing');
-                    btnText.innerText = "Pausar melodía";
-                }).catch(err => {
-                    alert("¡Ganaste! Sube 'audio1.mp3' en la misma carpeta para escuchar la música.");
-                });
-            } else {
-                audio.pause();
-                audioBtn.classList.remove('playing');
-                btnText.innerText = "Escuchar tu sorpresa";
-            }
-        }
-
         // --- SISTEMA DE CONFETI ---
         const canvas = document.getElementById('confettiCanvas');
         const ctx = canvas.getContext('2d');
@@ -315,7 +286,7 @@
         function startConfetti() {
             canvas.width = window.innerWidth;
             canvas.height = window.innerHeight;
-            for (let i = 0; i < 120; i++) {
+            for (let i = 0; i < 140; i++) {
                 confettiPieces.push({
                     x: Math.random() * canvas.width,
                     y: Math.random() * canvas.height - canvas.height,
